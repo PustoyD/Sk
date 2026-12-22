@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.SkydiveAI" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#6750A4</item>
+        <item name="colorPrimaryVariant">#4F378B</item>
+        <item name="colorSecondary">#03DAC6</item>
+    </style>
+</resources>
