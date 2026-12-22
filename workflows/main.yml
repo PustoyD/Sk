@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+  pull_request:
+
+# Новый запуск для той же ветки отменяет предыдущий, ещё не завершённый.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Папка проекта может лежать в корне репозитория или внутри вложенной папки (например, SkydiveAI/).
+      - name: Locate backend
+        id: loc
+        run: |
+          f=$(find . -maxdepth 3 -name .git -prune -o -type f -name requirements-dev.txt -print | head -n 1)
+          if [ -z "$f" ]; then
+            echo "::error::Папка backend (файл requirements-dev.txt) не найдена в репозитории."
+            if ls ./*.zip >/dev/null 2>&1; then echo "::error::В корне лежит zip-архив. GitHub не распаковывает архивы: загрузите распакованные файлы проекта."; fi
+            echo "Содержимое репозитория (2 уровня):"
+            find . -maxdepth 2 -name .git -prune -o -print | sort | head -60
+            exit 1
+          fi
+          dir=$(dirname "$f" | sed 's|^\./||')
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "Backend найден: $dir"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ${{ steps.loc.outputs.dir }}/requirements*.txt
+
+      - name: Install dependencies
+        working-directory: ${{ steps.loc.outputs.dir }}
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        working-directory: ${{ steps.loc.outputs.dir }}
+        run: python -m pytest -q
+
+  android-apk:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Locate android project
+        id: loc
+        run: |
+          f=$(find . -maxdepth 3 -name .git -prune -o -type f -name settings.gradle.kts -print | head -n 1)
+          if [ -z "$f" ]; then
+            echo "::error::Папка android (файл settings.gradle.kts) не найдена в репозитории."
+            if ls ./*.zip >/dev/null 2>&1; then echo "::error::В корне лежит zip-архив. GitHub не распаковывает архивы: загрузите распакованные файлы проекта."; fi
+            echo "Содержимое репозитория (2 уровня):"
+            find . -maxdepth 2 -name .git -prune -o -print | sort | head -60
+            exit 1
+          fi
+          dir=$(dirname "$f" | sed 's|^\./||')
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "Android найден: $dir"
+
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        working-directory: ${{ steps.loc.outputs.dir }}
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: skydive-ai-debug-apk
+          path: ${{ steps.loc.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
