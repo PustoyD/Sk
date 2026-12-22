@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Skydive AI</string>
+    <string name="accessibility_description">Управление интерфейсом по команде пользователя в активной сессии Skydive AI.</string>
+</resources>
