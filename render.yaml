@@ -1,0 +1,20 @@
+# Конфигурация запуска backend в облаке Render (бесплатный тариф, карта не нужна).
+# Подробная инструкция — в README.md, раздел «Backend в облаке».
+services:
+  - type: web
+    name: skydive-ai-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      # Backend проверен на Python 3.12; по умолчанию Render берёт более новую версию.
+      - key: PYTHON_VERSION
+        value: "3.12.11"
+      # Render сам придумает длинный случайный токен: его потом копируют в приложение.
+      - key: SKYDIVE_API_TOKEN
+        generateValue: true
+      # Ключи ИИ (GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY) добавляются в панели Render
+      # на вкладке Environment, чтобы они никогда не попадали в репозиторий.
