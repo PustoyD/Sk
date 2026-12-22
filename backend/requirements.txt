@@ -1,8 +1,0 @@
-fastapi==0.115.6
-uvicorn[standard]==0.34.0
-pydantic==2.10.4
-python-dotenv>=1.0.1
-# SDK трёх ИИ-провайдеров. Версии — те, на которых проходят тесты (нужны новые: structured outputs).
-google-genai>=2.8.0
-openai>=3.74.0
-anthropic>=2.23.0
